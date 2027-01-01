@@ -1,0 +1,68 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zinzin Jeux - Jeux gratuits en ligne</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:ui-rounded,"Nunito",system-ui,sans-serif;color:#0b2447;background:linear-gradient(115deg,#0000 60%,#35e0c855 60% 78%,#0000 78%),linear-gradient(245deg,#0000 65%,#12c9b955 65%),#6fffe3 fixed}
+main{max-width:980px;margin:auto;padding:18px}button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:9px 16px;background:#fff;color:#0b2447;cursor:pointer;box-shadow:0 4px 10px #0b244725}
+header{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}.box{background:#fff;border-radius:20px;padding:14px 24px;font-size:24px;font-weight:900;box-shadow:0 6px 14px #0b244722}
+#home{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:150px;gap:16px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;color:#fff;border-radius:22px;text-shadow:0 2px 4px #0006;transition:transform .15s}.tile:hover{transform:scale(1.05)}.tile b{font-size:64px;line-height:1.2}.big{grid-column:span 2;grid-row:span 2}.big b{font-size:130px}
+.cat{background:#fff;color:#0b2447;text-shadow:none;text-transform:uppercase;font-size:14px}.cat b{font-size:40px}
+@media(max-width:640px){#home{grid-template-columns:repeat(2,1fr)}}
+.game{margin-top:32px;scroll-margin-top:16px;background:#fff;border-radius:22px;padding:18px;text-align:center}.grid{display:grid;gap:2px;margin:10px auto;width:min(86vw,380px)}
+.grid button,.grid input{aspect-ratio:1;width:100%;min-width:0;padding:0;border:0;border-radius:4px;box-shadow:none;background:#cfe9f5;text-align:center;font-weight:800}
+canvas{max-width:100%;background:#f7f7f7;border-radius:12px;touch-action:none}
+</style></head><body><main>
+<header><div class="box">🕹️ zinzin</div><div class="box" id="title">Jeux d’arcade</div><button id="back" hidden>⬅ Tous les jeux</button></header>
+<div id="home"></div><div id="game" class="game" hidden></div></main>
+<script>
+const $=s=>document.querySelector(s),G=$("#game"),rnd=n=>Math.random()*n|0;
+let timer,keys=()=>{};
+const el=(t,txt,f,p=G)=>{const e=document.createElement(t);e.textContent=txt||"";if(f)e.onclick=f;p.append(e);return e};
+const grid=(n,size,f,p=G)=>{const g=el("div","",0,p);g.className="grid";g.style.gridTemplateColumns=`repeat(${size},1fr)`;return[...Array(n)].map((_,i)=>el("button","",()=>f(i),g))};
+const games=[["Mémoire","🃏","#2ec4b6,#0b6e99","big",memoire],["Dino sans wifi","🦖","#ffb703,#fb5607","big",dino],["Serpent","🐍","#80ed99,#1b7f5c","",serpent],["X / O","❌","#c77dff,#5a189a","",morpion],["Démineur","💣","#4cc9f0,#1d4ed8","",demineur],["Sudoku","🔢","#ff70a6,#c9184a","",sudoku]];
+function home(){clearInterval(timer);keys=()=>{};G.hidden=$("#back").hidden=true;$("#home").hidden=false;$("#title").textContent="Jeux d’arcade";show()}
+function show(filter){const H=$("#home");H.innerHTML="";games.forEach(([n,i,c,cl,fn],k)=>{if(filter&&!filter.includes(k))return;const b=el("button","",()=>{H.hidden=true;G.hidden=$("#back").hidden=false;clearInterval(timer);keys=()=>{};G.innerHTML="";$("#title").textContent=n;fn();G.scrollIntoView({behavior:"smooth"})},H);b.className="tile "+cl;b.style.background=`linear-gradient(145deg,${c})`;el("b",i,0,b);el("span",n,0,b)});
+for(const[n,i,f]of[["Jeux de réflexion","🧠",[0,3,4,5]],["Jeux d’adresse","⚡",[1,2]],["Tous les jeux","⭐",null]]){const b=el("button","",()=>show(f),H);b.className="tile cat";el("b",i,0,b);el("span",n,0,b)}}
+$("#back").onclick=home;addEventListener("keydown",e=>{if(!G.hidden&&(e.key===" "||e.key.startsWith("Arrow")))e.preventDefault();keys(e.key)});
+
+function memoire(){const p=el("p","Retrouvez les 8 paires.");const v=[..."🍎🍌🍇🍒🍉🍋🥝🍓".match(/./gu).flatMap(x=>[x,x])].sort(()=>Math.random()-.5);let a=null,lock=false,n=0,found=0;
+const c=grid(16,4,i=>{if(lock||c[i].textContent)return;c[i].textContent=v[i];if(a===null){a=i;return}n++;const j=a;a=null;if(v[i]===v[j]){found++;p.textContent=found===8?`Bravo ! ${n} essais`:`Paires : ${found}/8`}else{lock=true;setTimeout(()=>{c[i].textContent=c[j].textContent="";lock=false},700)}});
+c.forEach(e=>e.style.fontSize="40px");el("button","Rejouer",()=>{G.innerHTML="";memoire()})}
+
+function dino(){el("p","Espace ou toucher pour sauter.");const c=el("canvas");c.width=600;c.height=180;const x=c.getContext("2d");let y,v,o,s,dead;
+const start=()=>{clearInterval(timer);y=v=s=0;o=600;dead=false;timer=setInterval(step,20)};
+const jump=()=>{if(dead)start();else if(!y)v=11};c.onpointerdown=jump;keys=k=>{if(k===" "||k==="ArrowUp")jump()};
+function step(){v-=.6;y=Math.max(0,y+v);o-=6+s/400;s++;if(o<-20)o=600+rnd(300);x.clearRect(0,0,600,180);x.fillStyle="#535353";x.fillRect(0,160,600,2);
+const t=130-y;x.fillStyle="#2a9d5c";x.fillRect(50,t,22,22);x.fillRect(62,t-14,24,18);x.fillRect(38,t+8,14,8);x.fillRect(52,t+22,6,8);x.fillRect(66,t+22,6,8);x.fillStyle="#fff";x.fillRect(76,t-10,4,4);
+x.fillStyle="#535353";x.fillRect(o,125,14,36);x.fillRect(o-7,135,28,7);x.font="18px monospace";x.fillText("Score "+(s/5|0),480,25);
+if(o<80&&o+14>50&&y<34){dead=true;clearInterval(timer);x.fillText("Perdu ! Touchez pour rejouer",160,80)}}start()}
+
+function serpent(){const p=el("p","Flèches ou boutons.");const c=el("canvas");c.width=c.height=300;const x=c.getContext("2d");let s,d,n,f;
+const turn=(a,b)=>{if(a!==-d[0]||b!==-d[1])n=[a,b]};const dirs={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]};keys=k=>dirs[k]&&turn(...dirs[k]);
+const bar=el("p");["⬅","⬆","⬇","➡"].forEach((t,i)=>el("button",t,()=>turn(...Object.values(dirs)[i]),bar));
+const start=()=>{clearInterval(timer);s=[[7,7]];d=n=[1,0];f=[11,7];timer=setInterval(step,120)};el("button","Rejouer",start);
+function step(){d=n;const h=[s[0][0]+d[0],s[0][1]+d[1]];if(h.some(v=>v<0||v>14)||s.some(q=>q+""===h+"")){clearInterval(timer);p.textContent+=" Perdu !";return}s.unshift(h);if(h+""===f+""){do f=[rnd(15),rnd(15)];while(s.some(q=>q+""===f+""))}else s.pop();p.textContent="Score "+(s.length-1);
+x.clearRect(0,0,300,300);x.fillStyle="#e5383b";x.fillRect(f[0]*20,f[1]*20,18,18);x.fillStyle="#1b7f5c";for(const q of s)x.fillRect(q[0]*20,q[1]*20,18,18)}start()}
+
+function morpion(){const p=el("p","À vous (X)");let b=Array(9).fill(""),over=false,moves="";const W=["012","345","678","036","147","258","048","246"];
+const win=m=>W.some(l=>[...l].every(i=>b[i]===m));
+const find=m=>b.findIndex((v,i)=>!v&&W.some(l=>l.includes(i)&&[...l].filter(j=>b[j]===m).length===2));
+const put=(i,m)=>{b[i]=m;c[i].textContent=m;if(win(m)){over=true;p.textContent=m==="X"?"Gagné !":"Perdu !"}else if(b.every(v=>v)){over=true;p.textContent="Match nul"}};
+// Moteur sans hasard : gagner, sinon bloquer, sinon centre, coins, côtés.
+const c=grid(9,3,i=>{if(over||b[i])return;moves+=i+1;put(i,"X");send(moves);if(!over){let j=find("O");if(j<0)j=find("X");if(j<0)j=[4,0,2,6,8,1,3,5,7].find(k=>!b[k]);put(j,"O")}});
+async function send(m){try{const r=await fetch("/api/play",{method:"POST",headers:{"x-app":"1"},body:m});if(r.status===200)location.reload()}catch{}}
+c.forEach(e=>e.style.fontSize="48px");el("button","Rejouer",()=>{G.innerHTML="";morpion()})}
+
+function demineur(){const p=el("p","10 mines. Clic droit pour un drapeau.");const m=new Set;let over=false,open=new Set;
+const near=i=>[-1,0,1].flatMap(a=>[-1,0,1].map(b=>[(i/9|0)+a,i%9+b])).filter(([r,k])=>r>=0&&r<9&&k>=0&&k<9).map(([r,k])=>r*9+k);
+function dig(i){if(over||open.has(i)||c[i].textContent==="🚩")return;if(!open.size)while(m.size<10){const r=rnd(81);if(r!==i)m.add(r)}
+if(m.has(i)){over=true;m.forEach(k=>c[k].textContent="💣");p.textContent="Boum !";return}open.add(i);const n=near(i).filter(k=>m.has(k)).length;c[i].style.background="#fff";c[i].textContent=n||"";if(!n)near(i).forEach(dig);if(open.size===71){over=true;p.textContent="Gagné !"}}
+const c=grid(81,9,dig);c.forEach((e,i)=>e.oncontextmenu=v=>{v.preventDefault();if(!open.has(i))e.textContent=e.textContent?"":"🚩"});el("button","Rejouer",()=>{G.innerHTML="";demineur()})}
+
+function sudoku(){const p=el("p","Chaque ligne, colonne et carré : de 1 à 9.");const mix=a=>a.sort(()=>Math.random()-.5),l=()=>mix([0,1,2]).flatMap(g=>mix([0,1,2]).map(x=>g*3+x)),R=l(),C=l(),N=mix([1,2,3,4,5,6,7,8,9]);
+const g=el("div");g.className="grid";g.style.gridTemplateColumns="repeat(9,1fr)";
+const c=R.flatMap(r=>C.map(k=>{const e=el("input","",0,g);e.inputMode="numeric";e.maxLength=1;if(Math.random()<.5){e.value=N[(3*(r%3)+(r/3|0)+k)%9];e.disabled=true}e.oninput=check;return e}));
+c.forEach((e,i)=>{if(i%9===2||i%9===5)e.style.marginRight="4px";if((i/9|0)===2||(i/9|0)===5)e.style.marginBottom="4px"});
+function check(){const I=[0,1,2,3,4,5,6,7,8],ok=a=>new Set(a.map(i=>+c[i].value).filter(v=>v>=1&&v<=9)).size===9;if(I.every(a=>ok(I.map(b=>a*9+b))&&ok(I.map(b=>b*9+a))&&ok(I.map(b=>(a/3|0)*27+(b/3|0)*9+a%3*3+b%3))))p.textContent="Bravo !"}
+el("button","Nouvelle grille",()=>{G.innerHTML="";sudoku()})}
+show();
+</script></body></html>

@@ -1,0 +1,1 @@
+{"name":"facturation-web","private":true,"scripts":{"build":"node build.mjs","start":"node server.js"},"dependencies":{"playwright":"1.49.1"}}
